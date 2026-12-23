@@ -34,7 +34,7 @@ body {
 .app {
   max-width: 500px;
   margin: 0 auto;
-  padding: 6px 14px calc(115px + env(safe-area-inset-bottom));
+  padding: 10px 14px calc(36px + env(safe-area-inset-bottom));
 }
 
 header {
@@ -61,6 +61,22 @@ header {
   font-size: 10px; color: var(--muted); margin-top: 2px;
   text-transform: uppercase; letter-spacing: 0.6px;
 }
+
+.split {
+  background: var(--card); border: 1px solid rgba(255,255,255,0.04);
+  border-radius: 28px; padding: 12px 10px; margin-bottom: 8px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  text-align: center;
+}
+.split > div:first-child {
+  border-right: 1px solid var(--border);
+}
+.split .val { font-size: 18px; font-weight: 800; }
+.split .lbl {
+  font-size: 10px; color: var(--muted); margin-top: 3px;
+  text-transform: uppercase; letter-spacing: 0.4px;
+}
+
 .plan-info {
   text-align: center; font-size: 12px; color: var(--plan-light);
   margin: 0 0 8px;
@@ -217,25 +233,41 @@ header {
     <div class="month-title" id="title">&#8212;</div>
     <button class="nav-btn" id="next">&#8250;</button>
   </header>
+
   <div class="summary">
     <div><div class="val" id="sShifts">0</div><div class="lbl">&#1089;&#1084;&#1077;&#1085;</div></div>
     <div><div class="val" id="sHours">0</div><div class="lbl">&#1095;&#1072;&#1089;&#1086;&#1074;</div></div>
-    <div><div class="val" id="sMoney">0</div><div class="lbl">&#8381;</div></div>
+    <div><div class="val" id="sMoney">0</div><div class="lbl">&#8381; &#1074;&#1089;&#1077;&#1075;&#1086;</div></div>
   </div>
+
+  <div class="split">
+    <div>
+      <div class="val" id="sZp">0</div>
+      <div class="lbl">&#1047;&#1055; (1&#8211;14) &#183; &#8381;</div>
+    </div>
+    <div>
+      <div class="val" id="sAvans">0</div>
+      <div class="lbl">&#1040;&#1074;&#1072;&#1085;&#1089; (15&#8211;&#1082;&#1086;&#1085;&#1077;&#1094;) &#183; &#8381;</div>
+    </div>
+  </div>
+
   <div class="plan-info hidden" id="planInfo"></div>
+
   <div class="calendar">
     <div class="weekdays">
       <div>&#1055;&#1085;</div><div>&#1042;&#1090;</div><div>&#1057;&#1088;</div><div>&#1063;&#1090;</div><div>&#1055;&#1090;</div><div>&#1057;&#1073;</div><div>&#1042;&#1089;</div>
     </div>
     <div class="days" id="days"></div>
   </div>
+
   <div class="actions">
     <button class="action-btn" id="exportBtn">&#1069;&#1082;&#1089;&#1087;&#1086;&#1088;&#1090; &#1076;&#1072;&#1085;&#1085;&#1099;&#1093;</button>
     <button class="action-btn" id="importBtn">&#1048;&#1084;&#1087;&#1086;&#1088;&#1090; &#1076;&#1072;&#1085;&#1085;&#1099;&#1093;</button>
   </div>
+
   <div class="hint">
     &#1053;&#1072;&#1078;&#1084;&#1080; &#1085;&#1072; &#1076;&#1077;&#1085;&#1100;, &#1095;&#1090;&#1086;&#1073;&#1099; &#1086;&#1090;&#1084;&#1077;&#1090;&#1080;&#1090;&#1100; &#1087;&#1083;&#1072;&#1085; &#1080;&#1083;&#1080; &#1092;&#1072;&#1082;&#1090;.<br>
-    &#1042; &#1076;&#1077;&#1085;&#1100; &#1079;&#1072;&#1087;&#1083;&#1072;&#1085;&#1080;&#1088;&#1086;&#1074;&#1072;&#1085;&#1085;&#1086;&#1081; &#1089;&#1084;&#1077;&#1085;&#1099; &#1087;&#1086;&#1103;&#1074;&#1080;&#1090;&#1089;&#1103; &#1074;&#1086;&#1087;&#1088;&#1086;&#1089;, &#1089;&#1086;&#1089;&#1090;&#1086;&#1103;&#1083;&#1072;&#1089;&#1100; &#1083;&#1080; &#1086;&#1085;&#1072;.<br>
+    &#1047;&#1055; &#8212; &#1089; 1 &#1087;&#1086; 14 &#1095;&#1080;&#1089;&#1083;&#1086;, &#1040;&#1074;&#1072;&#1085;&#1089; &#8212; &#1089; 15 &#1076;&#1086; &#1082;&#1086;&#1085;&#1094;&#1072; &#1084;&#1077;&#1089;&#1103;&#1094;&#1072;.<br>
     &#1057;&#1084;&#1077;&#1085;&#1072; &#1087;&#1086; &#1091;&#1084;&#1086;&#1083;&#1095;&#1072;&#1085;&#1080;&#1102;: 11:00&#8211;21:00 &#183; 10 &#1095; &#183; 250 &#8381;/&#1095;
   </div>
 </div>
@@ -549,11 +581,16 @@ function render() {
 
   let shifts = 0, totalHours = 0;
   let plannedShifts = 0, plannedHours = 0;
+  let zpHours = 0, avansHours = 0;
+
   for (const key in state.worked) {
     const p = key.split('-').map(Number);
     if (p[0] === y && p[1] === m + 1) {
+      const h = state.worked[key];
       shifts++;
-      totalHours += state.worked[key];
+      totalHours += h;
+      if (p[2] <= 14) zpHours += h;
+      else avansHours += h;
     }
   }
   for (const key in state.planned) {
@@ -563,9 +600,12 @@ function render() {
       plannedHours += state.planned[key];
     }
   }
+
   document.getElementById('sShifts').textContent = shifts;
   document.getElementById('sHours').textContent = fmtHours(totalHours);
   document.getElementById('sMoney').textContent = Math.round(totalHours * RATE).toLocaleString('ru-RU');
+  document.getElementById('sZp').textContent = Math.round(zpHours * RATE).toLocaleString('ru-RU');
+  document.getElementById('sAvans').textContent = Math.round(avansHours * RATE).toLocaleString('ru-RU');
 
   const pi = document.getElementById('planInfo');
   if (plannedShifts > 0) {
