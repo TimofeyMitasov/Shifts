@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="&#1057;&#1084;&#1077;&#1085;&#1099;">
+<title>&#1057;&#1084;&#1077;&#1085;&#1099;</title>
+<style>
+:root {
+  --bg: #0f1115;
+  --card: #1a1d24;
+  --text: #e8eaed;
+  --muted: #8a8f98;
+  --accent: #4ade80;
+  --accent-dim: #16a34a;
+  --plan: #4b5563;
+  --plan-light: #9ca3af;
+  --border: #2a2f3a;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.app {
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 6px 14px calc(115px + env(safe-area-inset-bottom));
+}
+
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.month-title { font-size: 19px; font-weight: 800; letter-spacing: 0.2px; }
+.nav-btn {
+  background: var(--card); border: 1px solid var(--border); color: var(--text);
+  width: 42px; height: 42px; border-radius: 50%; font-size: 20px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.1s, background 0.15s;
+}
+.nav-btn:active { background: #2a2f3a; transform: scale(0.92); }
+
+.summary {
+  background: var(--card); border: 1px solid rgba(255,255,255,0.04);
+  border-radius: 999px; padding: 13px 16px; margin-bottom: 8px;
+  display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+  text-align: center;
+}
+.summary .val { font-size: 21px; font-weight: 800; }
+.summary .lbl {
+  font-size: 10px; color: var(--muted); margin-top: 2px;
+  text-transform: uppercase; letter-spacing: 0.6px;
+}
+.plan-info {
+  text-align: center; font-size: 12px; color: var(--plan-light);
+  margin: 0 0 8px;
+}
+.plan-info.hidden { display: none; }
+
+.calendar {
+  background: var(--card); border: 1px solid rgba(255,255,255,0.04);
+  border-radius: 40px; padding: 14px 10px;
+}
+.weekdays { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 8px; }
+.weekdays div {
+  text-align: center; font-size: 10px; color: var(--muted);
+  padding: 2px 0; text-transform: uppercase; letter-spacing: 0.5px;
+}
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+
+.day {
+  aspect-ratio: 1; border-radius: 50%; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; padding: 2px;
+  font-size: 15px; cursor: pointer;
+  background: rgba(255,255,255,0.025);
+  border: 1.5px solid transparent;
+  color: var(--text);
+  transition: transform 0.1s, background 0.15s;
+}
+.day .num { font-size: 15px; line-height: 1; }
+.day .hrs { font-size: 9px; line-height: 1; margin-top: 2px; opacity: 0.95; }
+.day.other { background: transparent; }
+.day.other .num { color: #3a3f4a; }
+.day.worked { background: var(--accent-dim); color: #fff; font-weight: 700; }
+.day.planned { background: var(--plan); color: #fff; font-weight: 700; }
+.day.today { border-color: var(--accent); }
+.day:active { transform: scale(0.9); opacity: 0.85; }
+
+.actions { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.action-btn {
+  background: var(--card); border: 1px solid var(--border); color: var(--text);
+  padding: 12px 14px; border-radius: 999px; font-size: 13px; cursor: pointer;
+  transition: transform 0.1s, background 0.15s;
+}
+.action-btn:active { background: #2a2f3a; transform: scale(0.96); }
+
+.hint {
+  font-size: 11px; color: var(--muted); text-align: center;
+  margin-top: 8px; line-height: 1.45;
+}
+.hidden { display: none !important; }
+
+.modal {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.modal-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.55); }
+.sheet {
+  position: relative; background: var(--card);
+  border-radius: 44px 44px 0 0; padding: 24px 20px;
+  width: 100%; max-width: 500px;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+.sheet-title {
+  font-size: 18px; font-weight: 800; text-align: center;
+  margin-bottom: 16px;
+}
+
+.segmented {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 999px; padding: 4px; margin-bottom: 16px;
+}
+.seg-btn {
+  border: none; background: transparent; color: var(--muted);
+  padding: 10px 12px; border-radius: 999px; font-size: 14px;
+  font-weight: 700; cursor: pointer; transition: background 0.15s, color 0.15s;
+}
+.seg-btn.active#segPlan { background: var(--plan); color: #fff; }
+.seg-btn.active#segWork { background: var(--accent-dim); color: #fff; }
+
+.sheet-row {
+  display: flex; align-items: center; justify-content: center;
+  gap: 14px; margin-bottom: 16px;
+}
+.step-btn {
+  background: var(--border); border: none; color: var(--text);
+  width: 52px; height: 52px; border-radius: 50%;
+  font-size: 24px; cursor: pointer;
+  transition: transform 0.1s, background 0.15s;
+}
+.step-btn:active { background: #3a3f4a; transform: scale(0.9); }
+
+#hoursInput {
+  width: 100px; height: 52px; text-align: center;
+  font-size: 22px; font-weight: 800;
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 999px; color: var(--text);
+}
+
+.presets {
+  display: flex; justify-content: center; gap: 8px;
+  margin-bottom: 18px; flex-wrap: wrap;
+}
+.preset {
+  background: var(--border); border: none; color: var(--text);
+  padding: 10px 16px; border-radius: 999px; font-size: 14px;
+  cursor: pointer; transition: transform 0.1s, background 0.15s;
+}
+.preset:active { background: #3a3f4a; transform: scale(0.93); }
+
+.sheet-actions {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+.btn-cancel, .btn-delete, .btn-save {
+  padding: 14px 8px; border-radius: 999px; border: none;
+  font-size: 14px; cursor: pointer;
+  transition: transform 0.1s, opacity 0.15s;
+}
+.btn-cancel, .btn-delete, .btn-save:active { transform: scale(0.95); }
+.btn-cancel { background: var(--border); color: var(--text); }
+.btn-delete { background: #7f1d1d; color: #fff; }
+.btn-save { background: var(--accent-dim); color: #fff; font-weight: 700; }
+.btn-save.plan { background: var(--plan); }
+
+.confirm-text {
+  text-align: center; color: var(--muted); font-size: 14px;
+  line-height: 1.5; margin-bottom: 18px;
+}
+.confirm-actions {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;
+}
+.btn-yes, .btn-no, .btn-later {
+  padding: 15px 10px; border-radius: 999px; border: none;
+  font-size: 15px; cursor: pointer; font-weight: 700;
+  transition: transform 0.1s, opacity 0.15s;
+}
+.btn-yes:active, .btn-no:active, .btn-later:active { transform: scale(0.96); }
+.btn-yes { background: var(--accent-dim); color: #fff; }
+.btn-no { background: #7f1d1d; color: #fff; }
+.btn-later {
+  width: 100%; background: var(--border); color: var(--text);
+  font-weight: 600; margin-bottom: 6px;
+}
+.btn-edit-link {
+  width: 100%; background: transparent; border: none;
+  color: var(--muted); font-size: 13px; padding: 10px;
+  text-decoration: underline; cursor: pointer;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <button class="nav-btn" id="prev">&#8249;</button>
+    <div class="month-title" id="title">&#8212;</div>
+    <button class="nav-btn" id="next">&#8250;</button>
+  </header>
+  <div class="summary">
+    <div><div class="val" id="sShifts">0</div><div class="lbl">&#1089;&#1084;&#1077;&#1085;</div></div>
+    <div><div class="val" id="sHours">0</div><div class="lbl">&#1095;&#1072;&#1089;&#1086;&#1074;</div></div>
+    <div><div class="val" id="sMoney">0</div><div class="lbl">&#8381;</div></div>
+  </div>
+  <div class="plan-info hidden" id="planInfo"></div>
+  <div class="calendar">
+    <div class="weekdays">
+      <div>&#1055;&#1085;</div><div>&#1042;&#1090;</div><div>&#1057;&#1088;</div><div>&#1063;&#1090;</div><div>&#1055;&#1090;</div><div>&#1057;&#1073;</div><div>&#1042;&#1089;</div>
+    </div>
+    <div class="days" id="days"></div>
+  </div>
+  <div class="actions">
+    <button class="action-btn" id="exportBtn">&#1069;&#1082;&#1089;&#1087;&#1086;&#1088;&#1090; &#1076;&#1072;&#1085;&#1085;&#1099;&#1093;</button>
+    <button class="action-btn" id="importBtn">&#1048;&#1084;&#1087;&#1086;&#1088;&#1090; &#1076;&#1072;&#1085;&#1085;&#1099;&#1093;</button>
+  </div>
+  <div class="hint">
+    &#1053;&#1072;&#1078;&#1084;&#1080; &#1085;&#1072; &#1076;&#1077;&#1085;&#1100;, &#1095;&#1090;&#1086;&#1073;&#1099; &#1086;&#1090;&#1084;&#1077;&#1090;&#1080;&#1090;&#1100; &#1087;&#1083;&#1072;&#1085; &#1080;&#1083;&#1080; &#1092;&#1072;&#1082;&#1090;.<br>
+    &#1042; &#1076;&#1077;&#1085;&#1100; &#1079;&#1072;&#1087;&#1083;&#1072;&#1085;&#1080;&#1088;&#1086;&#1074;&#1072;&#1085;&#1085;&#1086;&#1081; &#1089;&#1084;&#1077;&#1085;&#1099; &#1087;&#1086;&#1103;&#1074;&#1080;&#1090;&#1089;&#1103; &#1074;&#1086;&#1087;&#1088;&#1086;&#1089;, &#1089;&#1086;&#1089;&#1090;&#1086;&#1103;&#1083;&#1072;&#1089;&#1100; &#1083;&#1080; &#1086;&#1085;&#1072;.<br>
+    &#1057;&#1084;&#1077;&#1085;&#1072; &#1087;&#1086; &#1091;&#1084;&#1086;&#1083;&#1095;&#1072;&#1085;&#1080;&#1102;: 11:00&#8211;21:00 &#183; 10 &#1095; &#183; 250 &#8381;/&#1095;
+  </div>
+</div>
+
+<!-- Редактор дня -->
+<div id="modal" class="modal hidden">
+  <div class="modal-backdrop"></div>
+  <div class="sheet">
+    <div class="sheet-title" id="sheetTitle">&#8212;</div>
+
+    <div class="segmented">
+      <button class="seg-btn" id="segPlan">&#1055;&#1083;&#1072;&#1085;</button>
+      <button class="seg-btn" id="segWork">&#1060;&#1072;&#1082;&#1090;</button>
+    </div>
+
+    <div class="sheet-row">
+      <button class="step-btn" id="decBtn">&#8722;</button>
+      <input type="number" id="hoursInput" step="0.5" min="0" max="24" inputmode="decimal">
+      <button class="step-btn" id="incBtn">+</button>
+    </div>
+    <div class="presets">
+      <button class="preset" data-h="6">6</button>
+      <button class="preset" data-h="7">7</button>
+      <button class="preset" data-h="8">8</button>
+      <button class="preset" data-h="9">9</button>
+      <button class="preset" data-h="10">10</button>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-cancel" id="cancelBtn">&#1054;&#1090;&#1084;&#1077;&#1085;&#1072;</button>
+      <button class="btn-save" id="saveBtn">&#1057;&#1086;&#1093;&#1088;&#1072;&#1085;&#1080;&#1090;&#1100;</button>
+    </div>
+    <div style="margin-top:8px;">
+      <button class="btn-delete" id="deleteBtn" style="width:100%;display:none;">&#1059;&#1076;&#1072;&#1083;&#1080;&#1090;&#1100;</button>
+    </div>
+  </div>
+</div>
+
+<!-- Подтверждение смены -->
+<div id="confirmModal" class="modal hidden">
+  <div class="modal-backdrop" id="confirmBackdrop"></div>
+  <div class="sheet">
+    <div class="sheet-title">&#1057;&#1077;&#1075;&#1086;&#1076;&#1085;&#1103; &#1089;&#1084;&#1077;&#1085;&#1072;</div>
+    <div class="confirm-text" id="confirmText">&#8212;</div>
+    <div class="confirm-actions">
+      <button class="btn-yes" id="confirmYes">&#1044;&#1072;, &#1086;&#1090;&#1088;&#1072;&#1073;&#1086;&#1090;&#1072;&#1083;</button>
+      <button class="btn-no" id="confirmNo">&#1053;&#1077;&#1090;</button>
+    </div>
+    <button class="btn-later" id="confirmLater">&#1055;&#1086;&#1079;&#1078;&#1077;</button>
+    <button class="btn-edit-link" id="confirmEdit">&#1048;&#1079;&#1084;&#1077;&#1085;&#1080;&#1090;&#1100; &#1095;&#1072;&#1089;&#1099;</button>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept="application/json" style="display:none">
+
+<script>
+const RATE = 250;
+const STORAGE_KEY = 'shifts_v1';
+
+let state = load();
+let view = startOfMonth(new Date());
+let editorMode = 'work';
+let currentKey = null;
+let confirmKey = null;
+
+function sanitize(obj) {
+  const out = {};
+  if (!obj || typeof obj !== 'object') return out;
+  for (const k in obj) {
+    const v = obj[k];
+    if (v === true) out[k] = 10;
+    else if (typeof v === 'number' && v > 0) out[k] = v;
+  }
+  return out;
+}
+
+function normalize(obj) {
+  if (obj && typeof obj === 'object' && ('worked' in obj || 'planned' in obj)) {
+    return { worked: sanitize(obj.worked || {}), planned: sanitize(obj.planned || {}) };
+  }
+  return { worked: sanitize(obj), planned: {} };
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { worked: {}, planned: {} };
+    return normalize(JSON.parse(raw));
+  } catch (e) { return { worked: {}, planned: {} }; }
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function startOfMonth(d) {
+  return new Date(d.getFullYear(), d.getMonth(), 1);
+}
+
+function ymd(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + day;
+}
+
+function parseYmd(s) {
+  const p = s.split('-').map(Number);
+  return new Date(p[0], p[1] - 1, p[2]);
+}
+
+function fmtHours(h) {
+  return Number.isInteger(h) ? String(h) : h.toFixed(1).replace('.', ',');
+}
+
+const MONTHS = [
+  '\u042f\u043d\u0432\u0430\u0440\u044c',
+  '\u0424\u0435\u0432\u0440\u0430\u043b\u044c',
+  '\u041c\u0430\u0440\u0442',
+  '\u0410\u043f\u0440\u0435\u043b\u044c',
+  '\u041c\u0430\u0439',
+  '\u0418\u044e\u043d\u044c',
+  '\u0418\u044e\u043b\u044c',
+  '\u0410\u0432\u0433\u0443\u0441\u0442',
+  '\u0421\u0435\u043d\u0442\u044f\u0431\u0440\u044c',
+  '\u041e\u043a\u0442\u044f\u0431\u0440\u044c',
+  '\u041d\u043e\u044f\u0431\u0440\u044c',
+  '\u0414\u0435\u043a\u0430\u0431\u0440\u044c'
+];
+
+const MONTHS_GEN = [
+  '\u044f\u043d\u0432\u0430\u0440\u044f',
+  '\u0444\u0435\u0432\u0440\u0430\u043b\u044f',
+  '\u043c\u0430\u0440\u0442\u0430',
+  '\u0430\u043f\u0440\u0435\u043b\u044f',
+  '\u043c\u0430\u044f',
+  '\u0438\u044e\u043d\u044f',
+  '\u0438\u044e\u043b\u044f',
+  '\u0430\u0432\u0433\u0443\u0441\u0442\u0430',
+  '\u0441\u0435\u043d\u0442\u044f\u0431\u0440\u044f',
+  '\u043e\u043a\u0442\u044f\u0431\u0440\u044f',
+  '\u043d\u043e\u044f\u0431\u0440\u044f',
+  '\u0434\u0435\u043a\u0430\u0431\u0440\u044f'
+];
+
+const modal = document.getElementById('modal');
+const confirmModal = document.getElementById('confirmModal');
+const sheetTitle = document.getElementById('sheetTitle');
+const hoursInput = document.getElementById('hoursInput');
+const decBtn = document.getElementById('decBtn');
+const incBtn = document.getElementById('incBtn');
+const cancelBtn = document.getElementById('cancelBtn');
+const deleteBtn = document.getElementById('deleteBtn');
+const saveBtn = document.getElementById('saveBtn');
+const segPlan = document.getElementById('segPlan');
+const segWork = document.getElementById('segWork');
+
+function setMode(mode) {
+  editorMode = mode;
+  segPlan.classList.toggle('active', mode === 'plan');
+  segWork.classList.toggle('active', mode === 'work');
+  saveBtn.classList.toggle('plan', mode === 'plan');
+}
+
+segPlan.addEventListener('click', () => setMode('plan'));
+segWork.addEventListener('click', () => setMode('work'));
+
+function openEditor(key, date) {
+  currentKey = key;
+  const todayKey = ymd(new Date());
+  let mode;
+  if (state.worked[key]) mode = 'work';
+  else if (state.planned[key]) mode = 'plan';
+  else mode = (key >= todayKey) ? 'plan' : 'work';
+  setMode(mode);
+
+  const val = (mode === 'work' ? state.worked[key] : state.planned[key]) || 10;
+  hoursInput.value = val;
+  sheetTitle.textContent = date.getDate() + ' ' + MONTHS_GEN[date.getMonth()];
+  const exists = state.worked[key] || state.planned[key];
+  deleteBtn.style.display = exists ? 'block' : 'none';
+  modal.classList.remove('hidden');
+}
+
+function closeEditor() {
+  modal.classList.add('hidden');
+  currentKey = null;
+}
+
+decBtn.addEventListener('click', () => {
+  let v = parseFloat(String(hoursInput.value).replace(',', '.'));
+  if (isNaN(v)) v = 0;
+  v = Math.max(0.5, v - 0.5);
+  hoursInput.value = v;
+});
+
+incBtn.addEventListener('click', () => {
+  let v = parseFloat(String(hoursInput.value).replace(',', '.'));
+  if (isNaN(v)) v = 0;
+  v = Math.min(24, v + 0.5);
+  hoursInput.value = v;
+});
+
+document.querySelectorAll('.preset').forEach(btn => {
+  btn.addEventListener('click', () => {
+    hoursInput.value = btn.getAttribute('data-h');
+  });
+});
+
+cancelBtn.addEventListener('click', closeEditor);
+document.querySelector('#modal .modal-backdrop').addEventListener('click', closeEditor);
+
+saveBtn.addEventListener('click', () => {
+  if (!currentKey) return;
+  let v = parseFloat(String(hoursInput.value).replace(',', '.'));
+  if (isNaN(v) || v <= 0) {
+    delete state.worked[currentKey];
+    delete state.planned[currentKey];
+  } else {
+    v = Math.round(v * 2) / 2;
+    if (v > 24) v = 24;
+    if (editorMode === 'work') {
+      state.worked[currentKey] = v;
+      delete state.planned[currentKey];
+    } else {
+      state.planned[currentKey] = v;
+      delete state.worked[currentKey];
+    }
+  }
+  save();
+  render();
+  closeEditor();
+});
+
+deleteBtn.addEventListener('click', () => {
+  if (!currentKey) return;
+  delete state.worked[currentKey];
+  delete state.planned[currentKey];
+  save();
+  render();
+  closeEditor();
+});
+
+// --- Подтверждение сегодняшней смены ---
+function openConfirm(key) {
+  confirmKey = key;
+  const h = state.planned[key] || 10;
+  document.getElementById('confirmText').textContent =
+    '\u0417\u0430\u043f\u043b\u0430\u043d\u0438\u0440\u043e\u0432\u0430\u043d\u043e ' + fmtHours(h) + ' \u0447. \u0421\u043c\u0435\u043d\u0430 \u0441\u043e\u0441\u0442\u043e\u044f\u043b\u0430\u0441\u044c?';
+  confirmModal.classList.remove('hidden');
+}
+
+function closeConfirm() {
+  confirmModal.classList.add('hidden');
+  confirmKey = null;
+}
+
+function dismissToday() {
+  const todayKey = ymd(new Date());
+  sessionStorage.setItem('todayAskDismissed', todayKey);
+}
+
+document.getElementById('confirmYes').addEventListener('click', () => {
+  if (!confirmKey) return;
+  const h = state.planned[confirmKey] || 10;
+  state.worked[confirmKey] = h;
+  delete state.planned[confirmKey];
+  save();
+  render();
+  dismissToday();
+  closeConfirm();
+});
+
+document.getElementById('confirmNo').addEventListener('click', () => {
+  if (!confirmKey) return;
+  delete state.planned[confirmKey];
+  save();
+  render();
+  dismissToday();
+  closeConfirm();
+});
+
+document.getElementById('confirmLater').addEventListener('click', () => {
+  dismissToday();
+  closeConfirm();
+});
+
+document.getElementById('confirmEdit').addEventListener('click', () => {
+  if (!confirmKey) return;
+  const k = confirmKey;
+  closeConfirm();
+  openEditor(k, parseYmd(k));
+});
+
+document.getElementById('confirmBackdrop').addEventListener('click', () => {
+  dismissToday();
+  closeConfirm();
+});
+
+function maybeAskToday() {
+  const todayKey = ymd(new Date());
+  if (!state.planned[todayKey]) return;
+  if (sessionStorage.getItem('todayAskDismissed') === todayKey) return;
+  openConfirm(todayKey);
+}
+
+// --- Рендер ---
+function render() {
+  const y = view.getFullYear();
+  const m = view.getMonth();
+  document.getElementById('title').textContent = MONTHS[m] + ' ' + y;
+
+  let shifts = 0, totalHours = 0;
+  let plannedShifts = 0, plannedHours = 0;
+  for (const key in state.worked) {
+    const p = key.split('-').map(Number);
+    if (p[0] === y && p[1] === m + 1) {
+      shifts++;
+      totalHours += state.worked[key];
+    }
+  }
+  for (const key in state.planned) {
+    const p = key.split('-').map(Number);
+    if (p[0] === y && p[1] === m + 1) {
+      plannedShifts++;
+      plannedHours += state.planned[key];
+    }
+  }
+  document.getElementById('sShifts').textContent = shifts;
+  document.getElementById('sHours').textContent = fmtHours(totalHours);
+  document.getElementById('sMoney').textContent = Math.round(totalHours * RATE).toLocaleString('ru-RU');
+
+  const pi = document.getElementById('planInfo');
+  if (plannedShifts > 0) {
+    pi.textContent = '\u0417\u0430\u043f\u043b\u0430\u043d\u0438\u0440\u043e\u0432\u0430\u043d\u043e: ' +
+      plannedShifts + ' \u0441\u043c\u0435\u043d \u00b7 ' + fmtHours(plannedHours) + ' \u0447';
+    pi.classList.remove('hidden');
+  } else {
+    pi.classList.add('hidden');
+  }
+
+  const first = new Date(y, m, 1);
+  let startWeekday = first.getDay();
+  startWeekday = (startWeekday + 6) % 7;
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  const prevMonthDays = new Date(y, m, 0).getDate();
+  const todayStr = ymd(new Date());
+
+  const daysEl = document.getElementById('days');
+  daysEl.innerHTML = '';
+  const total = Math.ceil((startWeekday + daysInMonth) / 7) * 7;
+
+  for (let i = 0; i < total; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'day';
+    let date, isOther = false;
+    if (i < startWeekday) {
+      const d = prevMonthDays - startWeekday + i + 1;
+      date = new Date(y, m - 1, d);
+      isOther = true;
+    } else if (i >= startWeekday + daysInMonth) {
+      const d = i - startWeekday - daysInMonth + 1;
+      date = new Date(y, m + 1, d);
+      isOther = true;
+    } else {
+      date = new Date(y, m, i - startWeekday + 1);
+    }
+    const key = ymd(date);
+
+    const num = document.createElement('span');
+    num.className = 'num';
+    num.textContent = date.getDate();
+    cell.appendChild(num);
+
+    if (isOther) cell.classList.add('other');
+    if (!isOther && state.worked[key]) {
+      cell.classList.add('worked');
+      const hrs = document.createElement('span');
+      hrs.className = 'hrs';
+      hrs.textContent = fmtHours(state.worked[key]);
+      cell.appendChild(hrs);
+    } else if (!isOther && state.planned[key]) {
+      cell.classList.add('planned');
+      const hrs = document.createElement('span');
+      hrs.className = 'hrs';
+      hrs.textContent = fmtHours(state.planned[key]);
+      cell.appendChild(hrs);
+    }
+    if (key === todayStr) cell.classList.add('today');
+
+    cell.addEventListener('click', () => {
+      if (isOther) return;
+      if (key === todayStr && state.planned[key]) {
+        openConfirm(key);
+      } else {
+        openEditor(key, date);
+      }
+    });
+    daysEl.appendChild(cell);
+  }
+}
+
+document.getElementById('prev').addEventListener('click', () => {
+  view = new Date(view.getFullYear(), view.getMonth() - 1, 1);
+  render();
+});
+document.getElementById('next').addEventListener('click', () => {
+  view = new Date(view.getFullYear(), view.getMonth() + 1, 1);
+  render();
+});
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'shifts-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('importBtn').addEventListener('click', () => {
+  document.getElementById('fileInput').click();
+});
+document.getElementById('fileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (typeof parsed !== 'object' || parsed === null) throw new Error('bad');
+      state = normalize(parsed);
+      save();
+      render();
+    } catch (err) {
+      alert('\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043f\u0440\u043e\u0447\u0438\u0442\u0430\u0442\u044c \u0444\u0430\u0439\u043b');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+render();
+maybeAskToday();
+</script>
+</body>
+</html>
